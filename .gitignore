@@ -1,0 +1,10 @@
+node_modules/
+.expo/
+dist/
+.env
+*.orig.*
+web-build/
+
+# Backend
+backend/node_modules/
+backend/.env
