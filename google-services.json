@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "236732669984",
+    "project_id": "task-ping-804b5",
+    "storage_bucket": "task-ping-804b5.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:236732669984:android:2fc06123e1c87f423edc45",
+        "android_client_info": {
+          "package_name": "com.taskping.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDMLDs5umAmi1-KhloCLDCV7_LAjd2ejDU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

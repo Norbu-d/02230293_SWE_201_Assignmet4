@@ -18,12 +18,7 @@ export async function setupAndroidChannel() {
 
 // ─── Permission Request ───────────────────────────────────────────────────────
 export async function requestPermissions() {
-  if (!Device.isDevice) {
-    return { status: 'undetermined', message: 'Must use a physical device for push notifications.' };
-  }
-
   const { status: existing } = await Notifications.getPermissionsAsync();
-
   if (existing === 'granted') return { status: 'granted' };
 
   const { status } = await Notifications.requestPermissionsAsync();
@@ -37,17 +32,20 @@ export async function registerForPushNotifications() {
   const { status } = await requestPermissions();
   if (status !== 'granted') return null;
 
-  const tokenData = await Notifications.getExpoPushTokenAsync();
-  const token = tokenData.data;
+  try {
+    const tokenData = await Notifications.getExpoPushTokenAsync();
+    const token = tokenData.data;
+    console.log('Push token:', token);
 
-  // Send token to backend for remote push capability
-  await registerTokenOnBackend(token);
-
-  return token;
+    await registerTokenOnBackend(token);
+    return token;
+  } catch (err) {
+    console.error('registerForPushNotifications:', err.message);
+    return null;
+  }
 }
 
 // ─── Schedule a Local Notification ───────────────────────────────────────────
-// triggerDate: JS Date object for when to fire
 export async function scheduleTaskNotification(task) {
   const trigger = new Date(task.dueDate);
 
@@ -64,12 +62,12 @@ export async function scheduleTaskNotification(task) {
       title: 'Task Due Soon',
       body: `"${task.title}" is due in 10 minutes.`,
       sound: 'default',
-      data: { taskId: task.id, screen: 'TaskDetail' }, // payload for navigation
+      data: { taskId: task.id, screen: 'TaskDetail' },
       categoryIdentifier: 'task-reminder',
     },
     trigger: {
       date: trigger,
-      channelId: 'task-reminders', // Android only
+      channelId: 'task-reminders',
     },
   });
 
@@ -83,9 +81,7 @@ export async function cancelTaskNotification(notificationId) {
 }
 
 // ─── Tap Handler (background/closed state navigation) ────────────────────────
-// Call once from App.js on mount; navigationRef lets you navigate from outside React tree
 export function setupNotificationHandler(navigationRef) {
-  // Handles taps when app is already open (foreground/background)
   Notifications.addNotificationResponseReceivedListener((response) => {
     const data = response.notification.request.content.data;
     if (data?.screen === 'TaskDetail' && data?.taskId && navigationRef?.current) {

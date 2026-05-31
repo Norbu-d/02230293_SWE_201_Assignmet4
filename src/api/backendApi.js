@@ -1,4 +1,5 @@
-const BASE_URL = process.env.EXPO_PUBLIC_BACKEND_URL;
+const BASE_URL = 'http://192.168.0.107:4000';
+const API_KEY = 'dev-secret-key';
 
 // ─── Register push token on backend ──────────────────────────────────────────
 export async function registerTokenOnBackend(token) {
@@ -22,8 +23,7 @@ export async function triggerRemoteNotification(token, title, body, data = {}) {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        // Simple API key auth — matches backend .env
-        'x-api-key': process.env.EXPO_PUBLIC_ADMIN_API_KEY || '',
+        'x-api-key': API_KEY,
       },
       body: JSON.stringify({ token, title, body, data }),
     });

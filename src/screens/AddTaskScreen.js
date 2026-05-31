@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
 import {
   View, Text, TextInput, StyleSheet,
-  TouchableOpacity, Switch, Alert, ScrollView, ActivityIndicator,
+  TouchableOpacity, Switch, Alert, ScrollView, ActivityIndicator, Platform,
 } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { Platform } from 'react-native';
 import uuid from 'react-native-uuid';
 
 import { addTask } from '../store/taskStore';
@@ -13,8 +12,9 @@ import { scheduleTaskNotification } from '../notifications/notificationService';
 export default function AddTaskScreen({ navigation }) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [dueDate, setDueDate] = useState(new Date(Date.now() + 60 * 60 * 1000)); // 1hr from now
-  const [showPicker, setShowPicker] = useState(false);
+  const [dueDate, setDueDate] = useState(new Date(Date.now() + 60 * 60 * 1000));
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [showTimePicker, setShowTimePicker] = useState(false);
   const [notifyEnabled, setNotifyEnabled] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -36,7 +36,6 @@ export default function AddTaskScreen({ navigation }) {
       createdAt: new Date().toISOString(),
     };
 
-    // Schedule local notification if enabled
     if (notifyEnabled) {
       const notificationId = await scheduleTaskNotification(task);
       task.notificationId = notificationId;
@@ -48,8 +47,29 @@ export default function AddTaskScreen({ navigation }) {
   }
 
   function onDateChange(event, selected) {
-    setShowPicker(Platform.OS === 'ios'); // keep open on iOS
-    if (selected) setDueDate(selected);
+    setShowDatePicker(false);
+    if (event.type === 'dismissed') return;
+    if (selected) {
+      // Keep existing time, only update date
+      const updated = new Date(dueDate);
+      updated.setFullYear(selected.getFullYear());
+      updated.setMonth(selected.getMonth());
+      updated.setDate(selected.getDate());
+      setDueDate(updated);
+      // On Android, show time picker after date is selected
+      if (Platform.OS === 'android') setShowTimePicker(true);
+    }
+  }
+
+  function onTimeChange(event, selected) {
+    setShowTimePicker(false);
+    if (event.type === 'dismissed') return;
+    if (selected) {
+      const updated = new Date(dueDate);
+      updated.setHours(selected.getHours());
+      updated.setMinutes(selected.getMinutes());
+      setDueDate(updated);
+    }
   }
 
   return (
@@ -74,17 +94,33 @@ export default function AddTaskScreen({ navigation }) {
       />
 
       <Text style={styles.label}>Due Date & Time</Text>
-      <TouchableOpacity style={styles.dateButton} onPress={() => setShowPicker(true)}>
-        <Text style={styles.dateText}>{dueDate.toLocaleString()}</Text>
-      </TouchableOpacity>
+      <Text style={styles.selectedDate}>{dueDate.toLocaleString()}</Text>
 
-      {showPicker && (
+      <View style={styles.dateRow}>
+        <TouchableOpacity style={styles.dateButton} onPress={() => setShowDatePicker(true)}>
+          <Text style={styles.dateButtonText}>Pick Date</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.dateButton} onPress={() => setShowTimePicker(true)}>
+          <Text style={styles.dateButtonText}>Pick Time</Text>
+        </TouchableOpacity>
+      </View>
+
+      {showDatePicker && (
         <DateTimePicker
           value={dueDate}
-          mode="datetime"
-          display={Platform.OS === 'ios' ? 'inline' : 'default'}
+          mode="date"
+          display="default"
           minimumDate={new Date()}
           onChange={onDateChange}
+        />
+      )}
+
+      {showTimePicker && (
+        <DateTimePicker
+          value={dueDate}
+          mode="time"
+          display="default"
+          onChange={onTimeChange}
         />
       )}
 
@@ -129,14 +165,28 @@ const styles = StyleSheet.create({
     borderColor: '#E0E0E0',
   },
   multiline: { height: 80, textAlignVertical: 'top' },
-  dateButton: {
+  selectedDate: {
+    fontSize: 15,
+    color: '#333',
     backgroundColor: '#fff',
     padding: 12,
     borderRadius: 8,
     borderWidth: 1,
     borderColor: '#E0E0E0',
+    marginBottom: 8,
   },
-  dateText: { fontSize: 15, color: '#333' },
+  dateRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  dateButton: {
+    flex: 1,
+    backgroundColor: '#FF6B35',
+    padding: 10,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  dateButtonText: { color: '#fff', fontWeight: '600', fontSize: 14 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
